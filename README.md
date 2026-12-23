@@ -248,7 +248,9 @@ client.generate_image_signed_url(
     template_id: str,
     modifications: Optional[List[Dict[str, Any]]] = None,
     format: str = "png",
-    nocache: bool = False
+    nocache: bool = False,
+    quality: Optional[int] = None,
+    frame: Optional[int] = None
 ) -> str
 ```
 

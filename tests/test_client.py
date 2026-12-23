@@ -54,6 +54,9 @@ class SignedUrlTest(unittest.TestCase):
                     golden["templateId"],
                     modifications=golden["modifications"],
                     format=golden["format"],
+                    quality=golden["quality"],
+                    frame=golden["frame"],
+                    nocache=golden["nocache"],
                 )
 
                 self.assertEqual(golden["url"], url)

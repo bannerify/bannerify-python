@@ -265,6 +265,8 @@ class BannerifyClient(GeneratedApi):
         modifications: Optional[List[Union[Modification, Dict[str, Any]]]] = None,
         format: str = "png",
         nocache: bool = False,
+        quality: Optional[int] = None,
+        frame: Optional[int] = None,
     ) -> str:
         """Generate a signed URL for on-demand image generation
         
@@ -273,6 +275,8 @@ class BannerifyClient(GeneratedApi):
             modifications: List of modifications to apply
             format: Output format - 'png', 'jpeg', or 'webp'
             nocache: Bypass cache
+            quality: Encoder quality of jpeg and webp, from 1 to 100
+            frame: For a video template: the frame of the video to draw, from 0
             
         Returns:
             The signed URL string
@@ -294,6 +298,12 @@ class BannerifyClient(GeneratedApi):
 
         if modifications:
             params["modifications"] = _modifications_json(modifications)
+
+        if quality is not None:
+            params["quality"] = str(quality)
+
+        if frame is not None:
+            params["frame"] = str(frame)
 
         if nocache:
             params["nocache"] = "true"
