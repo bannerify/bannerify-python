@@ -5,7 +5,7 @@
 from __future__ import annotations
 
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Union
 
 from pydantic import BaseModel, Field
 
@@ -228,24 +228,6 @@ class ErrInternalServerError(BaseModel):
     error: Error7
 
 
-class WidthMode(Enum):
-    standard = 'standard'
-    adaptive = 'adaptive'
-
-
-class HeightMode(Enum):
-    standard = 'standard'
-    adaptive = 'adaptive'
-
-
-class Theme(Enum):
-    NONE = 'NONE'
-    DEFAULT = 'DEFAULT'
-    BRIGHT = 'BRIGHT'
-    SIMPLIFY = 'SIMPLIFY'
-    ARCO = 'ARCO'
-
-
 class Modification(BaseModel):
     name: str = Field(
         ..., description='The layer name of the modification', example='Text 1'
@@ -273,19 +255,32 @@ class Modification(BaseModel):
         description='Modify the qrcode layer content with this field',
         example='Some text',
     )
-    chart: Optional[Dict[str, Any]] = Field(
-        None, description="Update chart layer's data, follow chart.js data structure"
-    )
     visible: Optional[bool] = Field(
         None, description='Set the visibility of the field', example=True
     )
     star: Optional[float] = Field(None, description='Star value', example=5)
-    widthMode: Optional[WidthMode] = Field(
-        None, description='Table width mode', example='adaptive'
+    background: Optional[str] = Field(
+        None,
+        description='The fill color of a frame, rectangle or oval, or of the box behind a text',
+        example='#FF0000',
     )
-    heightMode: Optional[HeightMode] = Field(
-        None, description='Table height mode', example='adaptive'
+    size: Optional[float] = Field(
+        None, description='The font size of a text or link layer, in pixels', example=48
     )
-    theme: Optional[Theme] = Field(None, description='Table theme', example='NONE')
-    rows: Optional[List[Any]] = Field(None, description='Table rows')
-    columns: Optional[List[str]] = Field(None, description='Table columns')
+    icon: Optional[str] = Field(
+        None, description='The icon of an icon layer', example='lucide:heart'
+    )
+    href: Optional[str] = Field(None, description='The URL of a link layer')
+    rows: Optional[List[Any]] = Field(
+        None, description='The rows of a table, chart or key value layer'
+    )
+    columns: Optional[List[Union[str, Dict[str, Any]]]] = Field(
+        None, description='The columns of a table layer'
+    )
+    title: Optional[str] = Field(
+        None, description='The heading of an alert, or the job title of a signature'
+    )
+    date: Optional[str] = Field(None, description='The date of a signature layer')
+    values: Optional[Dict[str, Union[str, float]]] = Field(
+        None, description='The fields of a component layer, by field key'
+    )
