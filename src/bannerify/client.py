@@ -8,11 +8,12 @@ from typing import Any, ContextManager, Dict, Iterator, List, Optional, Union
 from urllib.parse import quote, quote_plus
 
 import httpx
-from pydantic import TypeAdapter
 
+from ._request import plain, present
+from ._version import __version__
+from .api import CREATE_IMAGE_FORMATS, GeneratedApi
 from .models import Modification
 
-SUPPORTED_FORMATS = {"png", "jpeg", "webp"}
 VIDEO_FORMATS = {"m3u8", "mp4"}
 
 # The waits in seconds before each new read of a video whose stream dropped.
@@ -36,12 +37,8 @@ def _encode_query(params: Dict[str, str]) -> str:
 
 
 def _modifications_json(modifications: List[Union[Modification, Dict[str, Any]]]) -> str:
-    """The modifications as compact JSON, the Pydantic models without their None fields"""
-    mods_list = [
-        mod.model_dump(exclude_none=True) if isinstance(mod, Modification) else mod
-        for mod in modifications
-    ]
-    return json.dumps(mods_list, separators=(",", ":"))
+    """The modifications as compact JSON"""
+    return json.dumps(plain(modifications), separators=(",", ":"))
 
 
 def _read_events(response: httpx.Response) -> Iterator[Dict[str, Any]]:
@@ -55,11 +52,12 @@ def _read_events(response: httpx.Response) -> Iterator[Dict[str, Any]]:
             data = []
 
 
-class BannerifyClient:
+class BannerifyClient(GeneratedApi):
     """Bannerify API Client
     
     A simple, developer-friendly client for the Bannerify API.
-    Generate images and PDFs from templates at scale.
+    Generate images and PDFs from templates at scale. The methods that only send a
+    request are in api.py, made from the OpenAPI spec.
     
     Example:
         >>> client = BannerifyClient("your-api-key")
@@ -91,7 +89,7 @@ class BannerifyClient:
             timeout=timeout,
             headers={
                 "Authorization": f"Bearer {api_key}",
-                "User-Agent": "bannerify-python/0.1.0",
+                "User-Agent": f"bannerify-python/{__version__}",
             },
         )
 
@@ -104,200 +102,6 @@ class BannerifyClient:
     def close(self):
         """Close the HTTP client"""
         self._client.close()
-
-    def create_image(
-        self,
-        template_id: str,
-        modifications: Optional[List[Union[Modification, Dict[str, Any]]]] = None,
-        format: str = "png",
-    ) -> Dict[str, Any]:
-        """Generate an image from a template
-        
-        Args:
-            template_id: Template ID (e.g., 'tpl_xxxxxxxxx')
-            modifications: List of modifications to apply
-            format: Output format - 'png', 'jpeg', or 'webp' (default: 'png')
-            
-        Returns:
-            Dict with either 'result' (bytes) or 'error' (dict)
-            
-        Example:
-            >>> result = client.create_image(
-            ...     "tpl_xxx",
-            ...     modifications=[{"name": "title", "text": "Hello"}],
-            ...     format="png"
-            ... )
-        """
-        try:
-            # Convert modifications to dicts if they're Pydantic models
-            mods_list = []
-            if modifications:
-                for mod in modifications:
-                    if isinstance(mod, Modification):
-                        mods_list.append(mod.model_dump(exclude_none=True))
-                    else:
-                        mods_list.append(mod)
-            format = (format or "png").lower()
-            if format not in SUPPORTED_FORMATS:
-                return self._build_error(
-                    "INVALID_FORMAT",
-                    f"Unsupported format '{format}'. Valid formats: png, jpeg, webp.",
-                )
-
-            payload = {
-                "apiKey": self.api_key,
-                "templateId": template_id,
-                "modifications": mods_list,
-                "format": format,
-            }
-
-            response = self._client.post(
-                f"{self.base_url}/templates/createImage",
-                json=payload,
-            )
-
-            if response.status_code == 200:
-                return {"result": response.content}
-
-            # Handle error responses
-            if response.headers.get("content-type", "").startswith("application/json"):
-                error_data = response.json()
-                if "error" in error_data:
-                    return {"error": error_data["error"]}
-            
-            return self._build_error(
-                "HTTP_ERROR",
-                f"HTTP {response.status_code}: {response.text[:100]}"
-            )
-
-        except httpx.TimeoutException:
-            return self._build_error("TIMEOUT", "Request timed out")
-        except httpx.RequestError as e:
-            return self._build_error("REQUEST_ERROR", str(e))
-        except Exception as e:
-            return self._build_error("EXCEPTION", str(e))
-
-    def create_pdf(
-        self,
-        template_id: str,
-        modifications: Optional[List[Union[Modification, Dict[str, Any]]]] = None,
-    ) -> Dict[str, Any]:
-        """Generate a PDF from a template
-        
-        Args:
-            template_id: Template ID
-            modifications: List of modifications to apply
-            
-        Returns:
-            Dict with either 'result' (bytes) or 'error' (dict)
-        """
-        try:
-            # Convert modifications to dicts if they're Pydantic models
-            mods_list = []
-            if modifications:
-                for mod in modifications:
-                    if isinstance(mod, Modification):
-                        mods_list.append(mod.model_dump(exclude_none=True))
-                    else:
-                        mods_list.append(mod)
-            
-            payload = {
-                "apiKey": self.api_key,
-                "templateId": template_id,
-                "modifications": mods_list,
-            }
-
-            response = self._client.post(
-                f"{self.base_url}/templates/createPdf",
-                json=payload,
-            )
-
-            if response.status_code == 200:
-                return {"result": response.content}
-
-            # Handle error responses
-            if response.headers.get("content-type", "").startswith("application/json"):
-                error_data = response.json()
-                if "error" in error_data:
-                    return {"error": error_data["error"]}
-            
-            return self._build_error(
-                "HTTP_ERROR",
-                f"HTTP {response.status_code}: {response.text[:100]}"
-            )
-
-        except httpx.TimeoutException:
-            return self._build_error("TIMEOUT", "Request timed out")
-        except httpx.RequestError as e:
-            return self._build_error("REQUEST_ERROR", str(e))
-        except Exception as e:
-            return self._build_error("EXCEPTION", str(e))
-
-    def create_stored_image(
-        self,
-        template_id: str,
-        modifications: Optional[List[Union[Modification, Dict[str, Any]]]] = None,
-        format: str = "png",
-    ) -> Dict[str, Any]:
-        """Create an image and store it on Bannerify's CDN
-        
-        Args:
-            template_id: Template ID
-            modifications: List of modifications to apply
-            format: Output format - 'png', 'jpeg', or 'webp'
-            
-        Returns:
-            Dict with either 'result' (URL string) or 'error' (dict)
-        """
-        try:
-            # Convert modifications to dicts if they're Pydantic models
-            mods_list = []
-            if modifications:
-                for mod in modifications:
-                    if isinstance(mod, Modification):
-                        mods_list.append(mod.model_dump(exclude_none=True))
-                    else:
-                        mods_list.append(mod)
-            format = (format or "png").lower()
-            if format not in SUPPORTED_FORMATS:
-                return self._build_error(
-                    "INVALID_FORMAT",
-                    f"Unsupported format '{format}'. Valid formats: png, jpeg, webp.",
-                )
-
-            payload = {
-                "apiKey": self.api_key,
-                "templateId": template_id,
-                "modifications": mods_list,
-                "format": format,
-            }
-
-            response = self._client.post(
-                f"{self.base_url}/templates/createStoredImage",
-                json=payload,
-            )
-
-            if response.status_code == 200:
-                data = response.json()
-                return {"result": data.get("url")}
-
-            # Handle error responses
-            if response.headers.get("content-type", "").startswith("application/json"):
-                error_data = response.json()
-                if "error" in error_data:
-                    return {"error": error_data["error"]}
-            
-            return self._build_error(
-                "HTTP_ERROR",
-                f"HTTP {response.status_code}: {response.text[:100]}"
-            )
-
-        except httpx.TimeoutException:
-            return self._build_error("TIMEOUT", "Request timed out")
-        except httpx.RequestError as e:
-            return self._build_error("REQUEST_ERROR", str(e))
-        except Exception as e:
-            return self._build_error("EXCEPTION", str(e))
 
     def render_video(
         self,
@@ -319,16 +123,14 @@ class BannerifyClient:
             {'type': 'progress', 'frame', 'totalFrames', 'progress'} while its frames render,
             then {'type': 'done', 'url'} or {'type': 'error', 'error'}
         """
-        mods_list = [
-            mod.model_dump(exclude_none=True) if isinstance(mod, Modification) else mod
-            for mod in modifications or []
-        ]
         yield from self._follow_video(
-            render={
-                "apiKey": self.api_key,
-                "templateId": template_id,
-                "modifications": mods_list,
-            }
+            render=present(
+                {
+                    "apiKey": self.api_key,
+                    "templateId": template_id,
+                    "modifications": modifications or [],
+                }
+            )
         )
 
     def create_video(
@@ -348,32 +150,17 @@ class BannerifyClient:
         Returns:
             Dict with either 'result' (dict with 'id' and 'status': 'queued') or 'error' (dict)
         """
-        mods_list = [
-            mod.model_dump(exclude_none=True) if isinstance(mod, Modification) else mod
-            for mod in modifications or []
-        ]
-        try:
-            response = self._client.post(
-                f"{self.base_url}/templates/renderVideo",
-                params={"wait": "false"},
-                json={
-                    "apiKey": self.api_key,
-                    "templateId": template_id,
-                    "modifications": mods_list,
-                },
-            )
-
-            if response.status_code == 202:
-                return {"result": response.json()}
-
-            return self._response_error(response)
-
-        except httpx.TimeoutException:
-            return self._build_error("TIMEOUT", "Request timed out")
-        except httpx.RequestError as e:
-            return self._build_error("REQUEST_ERROR", str(e))
-        except Exception as e:
-            return self._build_error("EXCEPTION", str(e))
+        return self._request(
+            "POST",
+            "/templates/renderVideo",
+            params={"wait": "false"},
+            json={
+                "apiKey": self.api_key,
+                "templateId": template_id,
+                "modifications": modifications or [],
+            },
+            result=lambda response: response.json(),
+        )
 
     def watch_video(self, video_id: str) -> Iterator[Dict[str, Any]]:
         """Stream the events of a video again, from its latest one, as render_video does
@@ -385,34 +172,6 @@ class BannerifyClient:
             The event dicts of render_video, without 'created'
         """
         yield from self._follow_video(video_id=video_id)
-
-    def get_video(self, video_id: str) -> Dict[str, Any]:
-        """Read the status of a video, and its URL once it is done
-
-        Args:
-            video_id: Video ID (e.g., 'vid_xxx'), from the 'created' event of render_video
-
-        Returns:
-            Dict with either 'result' (dict with 'id', 'status' and, when the video is
-            done or failed, 'url' or 'error') or 'error' (dict)
-        """
-        try:
-            response = self._client.get(
-                f"{self.base_url}/videos/{quote(video_id, safe='')}",
-                params={"apiKey": self.api_key},
-            )
-
-            if response.status_code == 200:
-                return {"result": response.json()}
-
-            return self._response_error(response)
-
-        except httpx.TimeoutException:
-            return self._build_error("TIMEOUT", "Request timed out")
-        except httpx.RequestError as e:
-            return self._build_error("REQUEST_ERROR", str(e))
-        except Exception as e:
-            return self._build_error("EXCEPTION", str(e))
 
     def _follow_video(
         self,
@@ -529,7 +288,7 @@ class BannerifyClient:
 
         if format:
             normalized_format = format.lower()
-            if normalized_format not in SUPPORTED_FORMATS:
+            if normalized_format not in CREATE_IMAGE_FORMATS:
                 raise ValueError("format must be one of: png, jpeg, webp")
             params["format"] = normalized_format
 
@@ -600,31 +359,3 @@ class BannerifyClient:
         ).hexdigest()
 
         return f"{self.base_url}/templates/signedurl?{query_string}&sign={sign}"
-
-    def _response_error(self, response: httpx.Response) -> Dict[str, Any]:
-        """The error of a refused request: the API error object, or an HTTP_ERROR"""
-        if response.headers.get("content-type", "").startswith("application/json"):
-            error_data = response.json()
-            if "error" in error_data:
-                return {"error": error_data["error"]}
-        return self._build_error(
-            "HTTP_ERROR", f"HTTP {response.status_code}: {response.text[:100]}"
-        )
-
-    def _build_error(self, code: str, message: str) -> Dict[str, Any]:
-        """Build an error response
-        
-        Args:
-            code: Error code
-            message: Error message
-            
-        Returns:
-            Error dict
-        """
-        return {
-            "error": {
-                "code": code,
-                "message": message,
-                "docs": "https://bannerify.co/docs",
-            }
-        }

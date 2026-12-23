@@ -25,7 +25,6 @@ env/
 .pytest_cache/
 .coverage
 htmlcov/
-openapi.json
 .env
 playground/output/
 

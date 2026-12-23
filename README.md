@@ -128,6 +128,7 @@ created = client.create_video("tpl_xxxxxxxxx")  # {"result": {"id", "status": "q
 
 ```python
 # Read the video later by its id
+# status is "queued", "rendering", "done" or "failed"
 video = client.get_video("vid_xxx")  # {"result": {"id", "status", "url"}} or {"error": {...}}
 
 # Follow its events again, from the latest one
@@ -186,34 +187,20 @@ BannerifyClient(
 )
 ```
 
-### create_image
+The methods that send one request are made from the OpenAPI spec. Each one returns `{"result": ...}` or `{"error": {...}}`; the table gives the `result`. `modifications` is a list of dicts or `Modification` objects, and `s3_config` is a dict or an `S3Config`.
 
-```python
-client.create_image(
-    template_id: str,
-    modifications: Optional[List[Dict[str, Any]]] = None,
-    format: str = "png"
-) -> Dict[str, Any]
-```
-
-### create_pdf
-
-```python
-client.create_pdf(
-    template_id: str,
-    modifications: Optional[List[Dict[str, Any]]] = None
-) -> Dict[str, Any]
-```
-
-### create_stored_image
-
-```python
-client.create_stored_image(
-    template_id: str,
-    modifications: Optional[List[Dict[str, Any]]] = None,
-    format: str = "png"
-) -> Dict[str, Any]
-```
+<!-- methods:start -->
+| Method | Description | `result` |
+| --- | --- | --- |
+| `create_image(template_id, modifications=None, format="png", *, quality=None)` | Render a template as an image and return the image file in the response body. | `bytes`: the file |
+| `create_pdf(template_id, modifications=None)` | Render a template as a PDF and return the PDF file in the response body. | `bytes`: the file |
+| `create_stored_image(template_id, modifications=None, format="png", *, quality=None, s3_config=None)` | Render a template as an image, save the file, and return its URL. | `str`: the `url` |
+| `create_stored_pdf(template_id, modifications=None, *, s3_config=None)` | Render a template as a PDF, save the file, and return its URL. | `str`: the `url` |
+| `get_info()` | Return the id, name, and creation date of the workspace that owns the API key. | `dict` with `id`, `name`, `createdAt` |
+| `get_template(template_id)` | Return one template with its layers. | `dict` with `name`, `id`, `layers` |
+| `get_video(video_id)` | Beta. Read a video of `POST /v1/templates/renderVideo` by its id: its status, and its URL once it is done. | `dict` with `id`, `status`, `url`, `error` |
+| `list_templates(*, include_layers=None, embed_user_id=None)` | List the templates of the workspace that owns the API key. | `list` of `dict` with `name`, `id`, `layers` |
+<!-- methods:end -->
 
 ### render_video
 
@@ -253,14 +240,6 @@ client.create_video(
 ```
 
 Starts the video and returns `{"result": {"id", "status": "queued"}}` or `{"error": {...}}` at once.
-
-### get_video
-
-```python
-client.get_video(video_id: str) -> Dict[str, Any]
-```
-
-Returns `{"result": {"id", "status", "url"?, "error"?}}` or `{"error": {...}}`. `status` is `queued`, `rendering`, `done` or `failed`.
 
 ### generate_image_signed_url
 
@@ -321,18 +300,23 @@ for recipient in recipients:
 
 ## Development
 
+`src/bannerify/models.py`, `src/bannerify/api.py` and the method table above are made from the OpenAPI spec: run `bun run sdks:generate` in the Bannerify repository, and do not edit them.
+
 ```bash
 # Install dependencies
 uv sync
 
 # Run tests
-uv run pytest
+uv run python -m unittest discover -s tests -v
 
 # Type checking
-uv run mypy src/
+uvx --with httpx --with pydantic mypy src/
 
 # Format code
-uv run ruff format src/
+uvx ruff format src/
+
+# Build the package
+uv build
 ```
 
 ## Documentation
