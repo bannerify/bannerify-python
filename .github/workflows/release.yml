@@ -1,0 +1,34 @@
+name: Release
+
+# Every push to main is tested. A version of pyproject.toml that PyPI does not have yet is published.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency: release-${{ github.ref }}
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # the tag and the GitHub release
+      id-token: write # PyPI trusted publishing, without a token
+    steps:
+      - uses: actions/checkout@v6
+      - uses: astral-sh/setup-uv@v7
+      - run: uv run --python 3.8 python -m unittest discover -s tests
+      - run: uv run --python 3.13 python -m unittest discover -s tests
+      - run: uv build
+      - name: Publish a new version
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(uv version --short)
+          if curl -sf "https://pypi.org/pypi/bannerify/$version/json" > /dev/null; then
+            echo "bannerify $version is already on PyPI"
+            exit 0
+          fi
+          uv publish --trusted-publishing always
+          gh release create "v$version" --target "$GITHUB_SHA" --generate-notes
