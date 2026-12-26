@@ -47,6 +47,10 @@ class Modification(BaseModel):
     visible: Optional[bool] = Field(
         None, description="Show or hide the layer. It works on every layer type."
     )
+    captions: Optional[List[Dict[str, Any]]] = Field(
+        None,
+        description="The captions that a text layer shows in a video, in place of its text. Each one has the look and the animations of the layer. An image template ignores it.",
+    )
     star: Optional[float] = Field(None, description="The rating of a star layer. 0 shows no star.")
     rows: Optional[List[Any]] = Field(
         None,
