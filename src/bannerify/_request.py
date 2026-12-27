@@ -1,5 +1,6 @@
 """The one way the client sends a request and reports an error."""
 
+import json as jsonlib
 from typing import Any, Callable, Dict, Mapping, Optional
 
 import httpx
@@ -34,7 +35,10 @@ class Requester:
         params: Optional[Dict[str, Any]] = None,
         json: Optional[Dict[str, Any]] = None,
     ) -> Dict[str, Any]:
-        """Send one request. Answers 'result', read from a successful response, or 'error'."""
+        """Send one request. Answers 'result', read from a successful response, or 'error'.
+
+        A render also answers 'warnings' when it did not use all of the modifications.
+        """
         try:
             response = self._client.request(
                 method,
@@ -43,7 +47,11 @@ class Requester:
                 json=None if json is None else present(json),
             )
             if response.is_success:
-                return {"result": result(response)}
+                warnings = response.headers.get("bannerify-warnings")
+                return {
+                    "result": result(response),
+                    **({"warnings": jsonlib.loads(warnings)} if warnings else {}),
+                }
             return self._response_error(response)
         except httpx.TimeoutException:
             return self._build_error("TIMEOUT", "Request timed out")

@@ -7,12 +7,16 @@ from pydantic import BaseModel, Field
 
 class Modification(BaseModel):
     """A change to one layer of the template for one render. A field that does not fit the layer
-    is ignored.
+    changes nothing, and the answer has a warning.
     """
 
     name: str = Field(
         ...,
-        description="The name of the layer to change. The match is exact and case-sensitive, and a name that no layer has is ignored.",
+        description="The name of the layer to change. The match is exact and case-sensitive. A name that no layer has changes nothing, and the answer has a warning.",
+    )
+    value: Optional[Any] = Field(
+        None,
+        description="The main value of the layer, whatever its type: the text of a text layer, the URL of an image layer, the content of a QR code, the rows of a table, and so on. A boolean shows or hides the layer.",
     )
     color: Optional[str] = Field(
         None,

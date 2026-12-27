@@ -28,10 +28,10 @@ client = BannerifyClient("your-api-key")
 # Generate an image
 result = client.create_image(
     "tpl_xxxxxxxxx",
-    modifications=[
-        {"name": "title", "text": "Hello World"},
-        {"name": "subtitle", "text": "From Python SDK"}
-    ]
+    modifications={
+        "title": "Hello World",
+        "subtitle": "From Python SDK"
+    }
 )
 
 if "result" in result:
@@ -41,6 +41,10 @@ if "result" in result:
 else:
     print(f"Error: {result['error']['message']}")
 ```
+
+Each key of `modifications` is a layer name, and its value is the text, image URL or other main value of the layer. Pass a dict such as `{"title": {"text": "Sale", "color": "#e11d48"}}` to set several fields, or a list of modifications with a `name`.
+
+A render also has `warnings` when it does not use a part of the modifications, for example a layer name that the template does not have.
 
 ## Features
 
@@ -59,17 +63,17 @@ else:
 # Generate PNG
 result = client.create_image(
     "tpl_xxxxxxxxx",
-    modifications=[
-        {"name": "title", "text": "My Title"},
-        {"name": "image", "src": "https://example.com/image.jpg"}
-    ]
+    modifications={
+        "title": "My Title",
+        "image": "https://example.com/image.jpg"
+    }
 )
 
 # Generate WebP
 result = client.create_image(
     "tpl_xxxxxxxxx",
     format="webp",
-    modifications=[{"name": "title", "text": "My Title"}]
+    modifications={"title": "My Title"}
 )
 ```
 
@@ -78,7 +82,7 @@ result = client.create_image(
 ```python
 result = client.create_pdf(
     "tpl_xxxxxxxxx",
-    modifications=[{"name": "title", "text": "Invoice #123"}]
+    modifications={"title": "Invoice #123"}
 )
 
 if "result" in result:
@@ -91,7 +95,7 @@ if "result" in result:
 ```python
 signed_url = client.generate_image_signed_url(
     "tpl_xxxxxxxxx",
-    modifications=[{"name": "title", "text": "Dynamic Title"}],
+    modifications={"title": "Dynamic Title"},
     format="png"
 )
 
@@ -105,7 +109,7 @@ A video template renders as an MP4. Each second of the video counts as one gener
 
 ```python
 # Follow the render: created, queued, progress, then done or error
-for event in client.render_video("tpl_xxxxxxxxx", modifications=[{"name": "title", "text": "Hi"}]):
+for event in client.render_video("tpl_xxxxxxxxx", modifications={"title": "Hi"}):
     if event["type"] == "progress":
         print(f"{event['progress']:.0%}")
     elif event["type"] == "done":
@@ -143,7 +147,7 @@ A signed URL of a video template plays the video without a request from your ser
 ```python
 video_url = client.generate_video_signed_url(
     "tpl_xxxxxxxxx",
-    modifications=[{"name": "title", "text": "Dynamic Title"}],
+    modifications={"title": "Dynamic Title"},
 )
 
 # Safari plays HLS in a <video>; other browsers need an HLS player such as hls.js
@@ -197,7 +201,7 @@ The methods that send one request are made from the OpenAPI spec. Each one retur
 | `create_stored_image(template_id, modifications=None, format="png", *, quality=None, s3_config=None)` | Render a template as an image, save the file, and return its URL. | `str`: the `url` |
 | `create_stored_pdf(template_id, modifications=None, *, s3_config=None)` | Render a template as a PDF, save the file, and return its URL. | `str`: the `url` |
 | `get_info()` | Return the id, name, and creation date of the workspace that owns the API key. | `dict` with `id`, `name`, `createdAt` |
-| `get_template(template_id)` | Return one template with its layers. | `dict` with `name`, `id`, `layers` |
+| `get_template(template_id)` | Return one template with its layers: the name, the fields that a modification can change, and the value of each. | `dict` with `name`, `id`, `layers` |
 | `get_video(video_id)` | Read a video of `POST /v1/templates/renderVideo` by its id: its status, and its URL once it is done. | `dict` with `id`, `status`, `url`, `error` |
 | `list_templates(*, include_layers=None, embed_user_id=None)` | List the templates of the workspace that owns the API key. | `list` of `dict` with `name`, `id`, `layers` |
 <!-- methods:end -->
@@ -278,10 +282,10 @@ products = [
 for i, product in enumerate(products):
     result = client.create_image(
         "tpl_product_banner",
-        modifications=[
-            {"name": "product_name", "text": product["name"]},
-            {"name": "price", "text": product["price"]}
-        ]
+        modifications={
+            "product_name": product["name"],
+            "price": product["price"]
+        }
     )
     
     if "result" in result:
@@ -295,7 +299,7 @@ for i, product in enumerate(products):
 for recipient in recipients:
     signed_url = client.generate_image_signed_url(
         "tpl_email_header",
-        modifications=[{"name": "name", "text": f"Hi, {recipient['name']}!"}]
+        modifications={"name": f"Hi, {recipient['name']}!"}
     )
     # Use signed_url in email HTML
 ```

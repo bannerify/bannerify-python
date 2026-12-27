@@ -18,7 +18,9 @@ class GeneratedApi(Requester):
     def create_image(
         self,
         template_id: str,
-        modifications: Optional[List[Union[Modification, Dict[str, Any]]]] = None,
+        modifications: Optional[
+            Union[List[Union[Modification, Dict[str, Any]]], Dict[str, Any]]
+        ] = None,
         format: str = "png",
         *,
         quality: Optional[int] = None,
@@ -51,7 +53,9 @@ class GeneratedApi(Requester):
     def create_pdf(
         self,
         template_id: str,
-        modifications: Optional[List[Union[Modification, Dict[str, Any]]]] = None,
+        modifications: Optional[
+            Union[List[Union[Modification, Dict[str, Any]]], Dict[str, Any]]
+        ] = None,
     ) -> Dict[str, Any]:
         """Render a template as a PDF and return the PDF file in the response body. The PDF has one
         page that is the size of the template canvas. Text stays text, so it can be selected and
@@ -74,7 +78,9 @@ class GeneratedApi(Requester):
     def create_stored_image(
         self,
         template_id: str,
-        modifications: Optional[List[Union[Modification, Dict[str, Any]]]] = None,
+        modifications: Optional[
+            Union[List[Union[Modification, Dict[str, Any]]], Dict[str, Any]]
+        ] = None,
         format: str = "png",
         *,
         quality: Optional[int] = None,
@@ -110,7 +116,9 @@ class GeneratedApi(Requester):
     def create_stored_pdf(
         self,
         template_id: str,
-        modifications: Optional[List[Union[Modification, Dict[str, Any]]]] = None,
+        modifications: Optional[
+            Union[List[Union[Modification, Dict[str, Any]]], Dict[str, Any]]
+        ] = None,
         *,
         s3_config: Optional[Union[S3Config, Dict[str, Any]]] = None,
     ) -> Dict[str, Any]:
@@ -146,7 +154,8 @@ class GeneratedApi(Requester):
         )
 
     def get_template(self, template_id: str) -> Dict[str, Any]:
-        """Return one template with its layers. Use the layer names as the name of a modification.
+        """Return one template with its layers: the name, the fields that a modification can change,
+        and the value of each.
 
         Returns a dict with either 'result' (dict with name, id, layers) or 'error' (dict).
         """
@@ -176,7 +185,7 @@ class GeneratedApi(Requester):
         self, *, include_layers: Optional[bool] = None, embed_user_id: Optional[str] = None
     ) -> Dict[str, Any]:
         """List the templates of the workspace that owns the API key. Add includeLayers to get the
-        layers of each template, with the names that modifications use.
+        layers of each template, with the fields that a modification can change and their values.
 
         Returns a dict with either 'result' (list of dict with name, id, layers) or 'error'
         (dict).

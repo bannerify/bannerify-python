@@ -36,7 +36,9 @@ def _encode_query(params: Dict[str, str]) -> str:
     )
 
 
-def _modifications_json(modifications: List[Union[Modification, Dict[str, Any]]]) -> str:
+def _modifications_json(
+    modifications: Union[List[Union[Modification, Dict[str, Any]]], Dict[str, Any]],
+) -> str:
     """The modifications as compact JSON"""
     return json.dumps(plain(modifications), separators=(",", ":"))
 
@@ -61,9 +63,7 @@ class BannerifyClient(GeneratedApi):
     
     Example:
         >>> client = BannerifyClient("your-api-key")
-        >>> result = client.create_image("tpl_xxx", modifications=[
-        ...     {"name": "title", "text": "Hello World"}
-        ... ])
+        >>> result = client.create_image("tpl_xxx", modifications={"title": "Hello World"})
         >>> if "result" in result:
         ...     with open("output.png", "wb") as f:
         ...         f.write(result["result"])
@@ -106,7 +106,7 @@ class BannerifyClient(GeneratedApi):
     def render_video(
         self,
         template_id: str,
-        modifications: Optional[List[Union[Modification, Dict[str, Any]]]] = None,
+        modifications: Optional[Union[List[Union[Modification, Dict[str, Any]]], Dict[str, Any]]] = None,
     ) -> Iterator[Dict[str, Any]]:
         """Render a video template as an MP4 and stream the events of the render
 
@@ -115,10 +115,11 @@ class BannerifyClient(GeneratedApi):
 
         Args:
             template_id: Template ID
-            modifications: List of modifications to apply
+            modifications: Values by layer name, or a list of modifications
 
         Yields:
-            Event dicts: {'type': 'created', 'id'} with the id of the video,
+            Event dicts: {'type': 'created', 'id', 'warnings'} with the id of the video and
+            what the render does not use of the modifications,
             {'type': 'queued', 'ahead'} while the video waits for a renderer,
             {'type': 'progress', 'frame', 'totalFrames', 'progress'} while its frames render,
             then {'type': 'done', 'url'} or {'type': 'error', 'error'}
@@ -136,7 +137,7 @@ class BannerifyClient(GeneratedApi):
     def create_video(
         self,
         template_id: str,
-        modifications: Optional[List[Union[Modification, Dict[str, Any]]]] = None,
+        modifications: Optional[Union[List[Union[Modification, Dict[str, Any]]], Dict[str, Any]]] = None,
     ) -> Dict[str, Any]:
         """Start the render of a video template and answer its id at once
 
@@ -145,7 +146,7 @@ class BannerifyClient(GeneratedApi):
 
         Args:
             template_id: Template ID
-            modifications: List of modifications to apply
+            modifications: Values by layer name, or a list of modifications
 
         Returns:
             Dict with either 'result' (dict with 'id' and 'status': 'queued') or 'error' (dict)
@@ -241,20 +242,23 @@ class BannerifyClient(GeneratedApi):
     def render_and_wait_video(
         self,
         template_id: str,
-        modifications: Optional[List[Union[Modification, Dict[str, Any]]]] = None,
+        modifications: Optional[Union[List[Union[Modification, Dict[str, Any]]], Dict[str, Any]]] = None,
     ) -> Dict[str, Any]:
         """Render a video template as an MP4 and wait until it is stored
 
         Args:
             template_id: Template ID
-            modifications: List of modifications to apply
+            modifications: Values by layer name, or a list of modifications
 
         Returns:
             Dict with either 'result' (URL string of the MP4) or 'error' (dict)
         """
+        warnings: List[Dict[str, Any]] = []
         for event in self.render_video(template_id, modifications):
+            if event["type"] == "created":
+                warnings = event.get("warnings") or []
             if event["type"] == "done":
-                return {"result": event["url"]}
+                return {"result": event["url"], **({"warnings": warnings} if warnings else {})}
             if event["type"] == "error":
                 return {"error": event["error"]}
         return self._build_error("STREAM_ENDED", "The render ended before the video was done")
@@ -262,7 +266,7 @@ class BannerifyClient(GeneratedApi):
     def generate_image_signed_url(
         self,
         template_id: str,
-        modifications: Optional[List[Union[Modification, Dict[str, Any]]]] = None,
+        modifications: Optional[Union[List[Union[Modification, Dict[str, Any]]], Dict[str, Any]]] = None,
         format: str = "png",
         nocache: bool = False,
         quality: Optional[int] = None,
@@ -272,7 +276,7 @@ class BannerifyClient(GeneratedApi):
         
         Args:
             template_id: Template ID
-            modifications: List of modifications to apply
+            modifications: Values by layer name, or a list of modifications
             format: Output format - 'png', 'jpeg', or 'webp'
             nocache: Bypass cache
             quality: Encoder quality of jpeg and webp, from 1 to 100
@@ -313,7 +317,7 @@ class BannerifyClient(GeneratedApi):
     def generate_video_signed_url(
         self,
         template_id: str,
-        modifications: Optional[List[Union[Modification, Dict[str, Any]]]] = None,
+        modifications: Optional[Union[List[Union[Modification, Dict[str, Any]]], Dict[str, Any]]] = None,
         format: Optional[str] = None,
         nocache: bool = False,
     ) -> str:
@@ -321,7 +325,7 @@ class BannerifyClient(GeneratedApi):
 
         Args:
             template_id: Template ID of a video template
-            modifications: List of modifications to apply
+            modifications: Values by layer name, or a list of modifications
             format: 'm3u8' (the default) for the video link, an HLS playlist that
                 starts to play while the video renders; 'mp4' for the MP4 file,
                 for videos of up to 15 seconds

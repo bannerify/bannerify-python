@@ -123,6 +123,20 @@ class RequestTest(unittest.TestCase):
         with self.assertRaises(TypeError):
             client.create_image("tpl_x", thumbnail=True)
 
+    def test_takes_values_by_layer_name_and_answers_the_warnings(self):
+        bodies = []
+        warnings = [{"code": "LAYER_NOT_FOUND", "name": "titel", "message": "No layer"}]
+
+        def handler(request):
+            bodies.append(json.loads(request.content))
+            headers = {"Bannerify-Warnings": json.dumps(warnings)}
+            return httpx.Response(200, content=b"image", headers=headers)
+
+        result = client_with(handler).create_image("tpl_x", {"titel": "Sale"})
+
+        self.assertEqual({"result": b"image", "warnings": warnings}, result)
+        self.assertEqual({"titel": "Sale"}, bodies[0]["modifications"])
+
     def test_create_stored_image_sends_no_thumbnail_field(self):
         bodies = []
 
