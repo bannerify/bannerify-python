@@ -198,7 +198,7 @@ The methods that send one request are made from the OpenAPI spec. Each one retur
 | `create_stored_pdf(template_id, modifications=None, *, s3_config=None)` | Render a template as a PDF, save the file, and return its URL. | `str`: the `url` |
 | `get_info()` | Return the id, name, and creation date of the workspace that owns the API key. | `dict` with `id`, `name`, `createdAt` |
 | `get_template(template_id)` | Return one template with its layers. | `dict` with `name`, `id`, `layers` |
-| `get_video(video_id)` | Beta. Read a video of `POST /v1/templates/renderVideo` by its id: its status, and its URL once it is done. | `dict` with `id`, `status`, `url`, `error` |
+| `get_video(video_id)` | Read a video of `POST /v1/templates/renderVideo` by its id: its status, and its URL once it is done. | `dict` with `id`, `status`, `url`, `error` |
 | `list_templates(*, include_layers=None, embed_user_id=None)` | List the templates of the workspace that owns the API key. | `list` of `dict` with `name`, `id`, `layers` |
 <!-- methods:end -->
 
