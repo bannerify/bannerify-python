@@ -326,9 +326,9 @@ class BannerifyClient(GeneratedApi):
         Args:
             template_id: Template ID of a video template
             modifications: Values by layer name, or a list of modifications
-            format: 'm3u8' (the default) for the video link, an HLS playlist that
-                starts to play while the video renders; 'mp4' for the MP4 file,
-                for videos of up to 15 seconds
+            format: 'mp4' (the default) for the video link, an MP4 that starts to
+                play while the video renders, in the <video> tag of every
+                browser; 'm3u8' for the same video as an HLS playlist
             nocache: Bypass cache
 
         Returns:

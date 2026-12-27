@@ -142,7 +142,7 @@ for event in client.watch_video("vid_xxx"):
 
 ### Video Links
 
-A signed URL of a video template plays the video without a request from your server. The video link (`m3u8`, the default) is an HLS playlist: it starts to play while the video renders, and plays at once when the same video rendered before. An edit renders again only the seconds it changes. `mp4` redirects to the MP4 once it rendered, for videos of up to 15 seconds. Video links are for the Scale and Enterprise plans.
+A signed URL of a video template plays the video without a request from your server. The video link (`mp4`, the default) plays in the `<video>` tag of every browser: it starts to play while the video renders, and plays at once when the same video rendered before. `m3u8` is the same video as an HLS playlist, for a player that needs one. Links are for videos of up to 60 seconds. Video links are for the Scale and Enterprise plans.
 
 ```python
 video_url = client.generate_video_signed_url(
@@ -150,10 +150,9 @@ video_url = client.generate_video_signed_url(
     modifications={"title": "Dynamic Title"},
 )
 
-# Safari plays HLS in a <video>; other browsers need an HLS player such as hls.js
 print(f"<video src='{video_url}' controls></video>")
 
-mp4_url = client.generate_video_signed_url("tpl_xxxxxxxxx", format="mp4")
+hls_url = client.generate_video_signed_url("tpl_xxxxxxxxx", format="m3u8")
 ```
 
 ### Error Handling
