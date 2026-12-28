@@ -16,19 +16,7 @@ class Modification(BaseModel):
     )
     value: Optional[Any] = Field(
         None,
-        description="The main value of the layer, whatever its type: the text of a text layer, the URL of an image layer, the content of a QR code, the rows of a table, and so on. A boolean shows or hides the layer.",
-    )
-    color: Optional[str] = Field(
-        None,
-        description="The color of a text, link, icon or star layer, for example #ff5733. Other layers ignore it.",
-    )
-    background: Optional[str] = Field(
-        None,
-        description="The fill color of a frame, image, rectangle or oval layer, or of the box behind a text or link layer, for example #ff5733. It replaces a gradient or an image fill.",
-    )
-    size: Optional[float] = Field(
-        None,
-        description="The font size of a text or link layer, in pixels. A layer whose text shrinks to fit starts from this size.",
+        description="The main value of the layer, whatever its type: the text of a text layer, the URL of an image layer, the content of a QR code, the rows of a table, the fill color of a frame, and so on. A boolean shows or hides the layer.",
     )
     icon: Optional[str] = Field(
         None,
@@ -74,7 +62,7 @@ class Modification(BaseModel):
     )
     style: Optional[Dict[str, Any]] = Field(
         None,
-        description="CSS properties of a Stack, Grid, text, image, frame, link, clip, icon or star. Only supplied properties change. A null removes a property. Lengths given as numbers are in pixels.",
+        description="The look of a layer, as CSS properties: color, fontSize, backgroundColor and so on. A text, link, image, frame, clip, icon, star, table, Stack and Grid take it, each with the properties that show on it. Only supplied properties change. A null removes a property. Lengths given as numbers are in pixels.",
     )
     items: Optional[List[Dict[str, Any]]] = Field(
         None,

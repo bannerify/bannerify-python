@@ -58,7 +58,7 @@ else:
 # Test 2: Create image with Modification objects (type-safe!)
 print("\n2️⃣ Test: Create image with Modification objects (type-safe)")
 mods = [
-    Modification(name="title", text="Type-Safe Python", color="#00ADD8"),
+    Modification(name="title", text="Type-Safe Python", style={"color": "#00ADD8"}),
     Modification(name="subtitle", text="Using Pydantic models", visible=True)
 ]
 

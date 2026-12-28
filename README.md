@@ -42,7 +42,7 @@ else:
     print(f"Error: {result['error']['message']}")
 ```
 
-Each key of `modifications` is a layer name, and its value is the text, image URL or other main value of the layer. Pass a dict such as `{"title": {"text": "Sale", "color": "#e11d48"}}` to set several fields, or a list of modifications with a `name`.
+Each key of `modifications` is a layer name, and its value is the text, image URL or other main value of the layer. Pass a dict such as `{"title": {"text": "Sale", "style": {"color": "#e11d48"}}}` to set several fields, or a list of modifications with a `name`.
 
 A render also has `warnings` when it does not use a part of the modifications, for example a layer name that the template does not have.
 
