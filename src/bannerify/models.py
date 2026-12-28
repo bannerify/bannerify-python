@@ -66,7 +66,7 @@ class Modification(BaseModel):
     )
     items: Optional[List[Dict[str, Any]]] = Field(
         None,
-        description="Repeat the single design inside a Stack or Grid for each object. Keys name text, inline text and image fields in the design. Missing values keep the template defaults. An empty list clears the layout. A children replacement takes precedence over items.",
+        description="Repeat the single design inside a Stack or Grid for each object. Keys name text, inline text and image fields in the design. Mix plain values with objects containing text, src, visible or style. Item styles override shared styles property by property. Missing values keep the shared change or the template default. An empty list clears the layout. A children replacement takes precedence over items.",
     )
     children: Optional[Any] = Field(
         None,
