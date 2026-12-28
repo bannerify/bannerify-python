@@ -24,7 +24,7 @@ class Modification(BaseModel):
     )
     background: Optional[str] = Field(
         None,
-        description="The fill color of a frame, rectangle or oval layer, or of the box behind a text or link layer, for example #ff5733. It replaces a gradient or an image fill.",
+        description="The fill color of a frame, image, rectangle or oval layer, or of the box behind a text or link layer, for example #ff5733. It replaces a gradient or an image fill.",
     )
     size: Optional[float] = Field(
         None,
@@ -71,6 +71,18 @@ class Modification(BaseModel):
     values: Optional[Dict[str, Union[str, float]]] = Field(
         None,
         description="The fields of a component layer, by field key, such as { label, rating } for a rating pill. The properties panel of the layer lists its fields. A key that the component does not have is ignored.",
+    )
+    style: Optional[Dict[str, Any]] = Field(
+        None,
+        description="CSS properties of a Stack, Grid, text, image, frame, link, clip, icon or star. Only supplied properties change. A null removes a property. Lengths given as numbers are in pixels.",
+    )
+    items: Optional[List[Dict[str, Any]]] = Field(
+        None,
+        description="Repeat the single design inside a Stack or Grid for each object. Keys name text, inline text and image fields in the design. Missing values keep the template defaults. An empty list clears the layout. A children replacement takes precedence over items.",
+    )
+    children: Optional[Any] = Field(
+        None,
+        description="What is in a Stack, a Grid, or a text in one of these: a text, one element, or a list of them. It replaces everything in the layer. An element is { type, props }, with the name of an HTML tag as its type and its style and children in its props, as JSON.stringify writes it from JSX.",
     )
 
 
